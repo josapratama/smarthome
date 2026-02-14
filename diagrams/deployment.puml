@@ -1,0 +1,168 @@
+@startuml Smart Home Deployment Diagram
+
+title Smart Home System - Deployment Diagram
+
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam backgroundColor #FEFEFE
+
+node "User Devices" {
+  artifact "Mobile App\n(iOS/Android)" as mobile <<React Native>>
+  artifact "Web Browser" as browser <<Chrome/Safari>>
+}
+
+cloud "Cloud Infrastructure" {
+  
+  node "Application Server" <<Docker Host>> {
+    
+    frame "API Container" <<Docker>> {
+      artifact "Backend API" as api <<Node.js/Hono>>
+      artifact "Auth Service" as auth <<Node.js>>
+      artifact "Device Service" as device_svc <<Node.js>>
+      artifact "Automation Service" as auto_svc <<Node.js>>
+    }
+    
+    frame "MQTT Container" <<Docker>> {
+      artifact "MQTT Broker" as mqtt <<Mosquitto>>
+    }
+    
+    frame "Web Container" <<Docker>> {
+      artifact "Admin Panel" as admin <<Next.js>>
+    }
+    
+    frame "AI Container" <<Docker>> {
+      artifact "AI Service" as ai <<Python/TensorFlow>>
+    }
+  }
+  
+  node "Database Server" <<Docker Host>> {
+    
+    frame "PostgreSQL Container" <<Docker>> {
+      database "Main Database" as db <<PostgreSQL 16>> {
+        folder "Users"
+        folder "Homes"
+        folder "Devices"
+        folder "Telemetry"
+        folder "Automations"
+      }
+    }
+    
+    frame "Redis Container" <<Docker>> {
+      database "Cache" as redis <<Redis 7>> {
+        folder "Sessions"
+        folder "Device States"
+      }
+    }
+  }
+  
+  node "Storage Server" {
+    frame "Object Storage" <<MinIO/S3>> {
+      folder "Firmware Files" as firmware
+      folder "User Uploads" as uploads
+      folder "Logs" as logs
+    }
+  }
+  
+  node "Reverse Proxy" <<Nginx>> {
+    artifact "Load Balancer" as lb
+    artifact "SSL Termination" as ssl
+  }
+}
+
+node "Home Network" {
+  
+  node "IoT Devices" {
+    artifact "ESP32 Light" as light <<ESP32>>
+    artifact "ESP32 Switch" as switch <<ESP32>>
+    artifact "ESP32 Sensor" as sensor <<ESP32>>
+  }
+  
+  node "Local Gateway" <<Optional>> {
+    artifact "Edge Gateway" as gateway <<Raspberry Pi>>
+  }
+}
+
+cloud "External Services" {
+  artifact "FCM/APNS" as push <<Push Notifications>>
+  artifact "SMTP Server" as smtp <<Email>>
+  artifact "Weather API" as weather <<OpenWeather>>
+}
+
+' User to Cloud
+mobile -down-> lb : HTTPS
+browser -down-> lb : HTTPS
+
+' Load Balancer to Services
+lb -down-> api : HTTP
+lb -down-> admin : HTTP
+lb -down-> mqtt : MQTT/WSS
+
+' API to Services
+api -down-> auth : Internal
+api -down-> device_svc : Internal
+api -down-> auto_svc : Internal
+
+' Services to Database
+api -down-> db : PostgreSQL\nProtocol
+auth -down-> db : PostgreSQL\nProtocol
+device_svc -down-> db : PostgreSQL\nProtocol
+auto_svc -down-> db : PostgreSQL\nProtocol
+ai -down-> db : PostgreSQL\nProtocol
+
+' Services to Redis
+auth -down-> redis : Redis\nProtocol
+device_svc -down-> redis : Redis\nProtocol
+
+' Services to MQTT
+device_svc -down-> mqtt : MQTT
+auto_svc -down-> mqtt : MQTT
+
+' Services to Storage
+api -down-> firmware : S3 API
+api -down-> uploads : S3 API
+
+' IoT Devices to Cloud
+light -up-> mqtt : MQTT/TLS
+switch -up-> mqtt : MQTT/TLS
+sensor -up-> mqtt : MQTT/TLS
+
+' Optional Gateway
+light -right-> gateway : MQTT
+switch -right-> gateway : MQTT
+sensor -right-> gateway : MQTT
+gateway -up-> mqtt : MQTT/TLS
+
+' External Services
+auto_svc -up-> push : HTTPS
+auto_svc -up-> smtp : SMTP
+auto_svc -up-> weather : HTTPS
+
+note right of "Application Server"
+  All services run in Docker containers
+  Orchestrated with Docker Compose
+  Can be scaled horizontally
+end note
+
+note right of "Database Server"
+  PostgreSQL with TimescaleDB extension
+  for time-series telemetry data
+  
+  Redis for caching and real-time data
+end note
+
+note right of "IoT Devices"
+  ESP32-based devices
+  Connect via WiFi
+  MQTT over TLS
+  OTA update capable
+end note
+
+note left of "Reverse Proxy"
+  Nginx handles:
+  - SSL/TLS termination
+  - Load balancing
+  - Rate limiting
+  - Static file serving
+end note
+
+@enduml

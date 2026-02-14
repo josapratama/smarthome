@@ -1,0 +1,122 @@
+@startuml Device State Diagram
+
+title IoT Device State Machine
+
+[*] --> Unpaired : Device powered on
+
+state Unpaired {
+  [*] --> WaitingForPairing
+  WaitingForPairing : Device in pairing mode
+  WaitingForPairing : Waiting for QR scan
+  WaitingForPairing : LED blinking blue
+}
+
+Unpaired --> Connecting : Credentials received
+
+state Connecting {
+  [*] --> ConnectingWiFi
+  ConnectingWiFi --> ConnectingMQTT : WiFi connected
+  ConnectingWiFi --> ConnectingWiFi : Retry (max 5)
+  ConnectingWiFi --> [*] : Failed after retries
+  
+  ConnectingMQTT --> [*] : MQTT connected
+  ConnectingMQTT --> ConnectingMQTT : Retry (max 5)
+  ConnectingMQTT --> ConnectingWiFi : Connection lost
+}
+
+Connecting --> Online : Connection established
+Connecting --> Unpaired : Failed to connect
+
+state Online {
+  [*] --> Idle
+  
+  Idle : Device ready
+  Idle : Sending heartbeat every 30s
+  Idle : LED solid green
+  
+  Idle --> ProcessingCommand : Command received
+  Idle --> SendingTelemetry : Telemetry interval
+  
+  ProcessingCommand : Executing command
+  ProcessingCommand : Updating state
+  ProcessingCommand --> Idle : Command completed
+  ProcessingCommand --> Error : Command failed
+  
+  SendingTelemetry : Reading sensors
+  SendingTelemetry : Publishing data
+  SendingTelemetry --> Idle : Telemetry sent
+  SendingTelemetry --> Error : Send failed
+  
+  Error : Retry operation
+  Error : LED blinking red
+  Error --> Idle : Recovered
+  Error --> [*] : Max retries exceeded
+}
+
+Online --> Offline : Connection lost
+Online --> Updating : OTA update triggered
+Online --> Unpaired : Factory reset
+
+state Offline {
+  [*] --> Reconnecting
+  Reconnecting : Attempting to reconnect
+  Reconnecting : LED blinking yellow
+  Reconnecting : Exponential backoff
+}
+
+Offline --> Online : Reconnected
+Offline --> Unpaired : Reset button pressed
+
+state Updating {
+  [*] --> DownloadingFirmware
+  
+  DownloadingFirmware : Fetching firmware
+  DownloadingFirmware : Progress 0-100%
+  DownloadingFirmware : LED pulsing blue
+  DownloadingFirmware --> VerifyingFirmware : Download complete
+  DownloadingFirmware --> UpdateFailed : Download error
+  
+  VerifyingFirmware : Checking checksum
+  VerifyingFirmware --> InstallingFirmware : Checksum valid
+  VerifyingFirmware --> UpdateFailed : Checksum invalid
+  
+  InstallingFirmware : Flashing firmware
+  InstallingFirmware : LED solid blue
+  InstallingFirmware --> Rebooting : Install complete
+  InstallingFirmware --> UpdateFailed : Flash error
+  
+  Rebooting : Restarting device
+  Rebooting --> [*] : Reboot complete
+  
+  UpdateFailed : Rollback to previous version
+  UpdateFailed : LED blinking red
+  UpdateFailed --> [*] : Rollback complete
+}
+
+Updating --> Online : Update successful
+Updating --> Online : Update failed (rollback)
+
+note right of Unpaired
+  Initial state after manufacturing
+  or factory reset
+end note
+
+note right of Online
+  Normal operating state
+  Device is functional and
+  responsive to commands
+end note
+
+note right of Offline
+  Temporary disconnection
+  Device retains state
+  Will auto-reconnect
+end note
+
+note right of Updating
+  OTA update in progress
+  Device not responsive
+  to normal commands
+end note
+
+@enduml

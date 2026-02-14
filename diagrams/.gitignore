@@ -1,0 +1,27 @@
+# PlantUML output files
+*.png
+*.svg
+*.pdf
+*.eps
+*.latex
+*.txt
+
+# Output directories
+output/
+exports/
+generated/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.bak

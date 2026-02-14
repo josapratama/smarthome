@@ -1,0 +1,128 @@
+@startuml Smart Home System Architecture
+
+title Smart Home System - Architecture Diagram
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam component {
+  BackgroundColor<<mobile>> #E3F2FD
+  BackgroundColor<<web>> #F3E5F5
+  BackgroundColor<<backend>> #E8F5E9
+  BackgroundColor<<storage>> #FFF3E0
+  BackgroundColor<<device>> #FCE4EC
+  BackgroundColor<<external>> #F1F8E9
+  BorderColor #424242
+  FontSize 12
+}
+
+actor "User" as user
+actor "Admin" as admin
+actor "Guest" as guest
+
+package "Mobile Applications" <<mobile>> {
+  component "Mobile App\n[React Native]" as mobile_app
+  note right of mobile_app
+    iOS and Android app
+    for controlling smart home
+  end note
+}
+
+package "Web Applications" <<web>> {
+  component "Web Admin\n[Next.js]" as web_app
+  note right of web_app
+    Web-based admin panel
+    for home management
+  end note
+}
+
+package "Backend System" <<backend>> {
+  component "API Gateway\n[Hono.js]" as api
+  component "MQTT Broker\n[Mosquitto]" as mqtt
+  component "Auth Service\n[Node.js]" as auth
+  component "Device Service\n[Node.js]" as device_svc
+  component "Automation Service\n[Node.js]" as automation_svc
+  component "Notification Service\n[Node.js]" as notif_svc
+  component "AI Service\n[Python/Node.js]" as ai_svc
+  component "OTA Service\n[Node.js]" as ota_svc
+}
+
+package "Data Storage" <<storage>> {
+  database "PostgreSQL 16" as db
+  database "Redis 7" as redis
+  database "Object Storage\n[MinIO/S3]" as s3
+}
+
+package "IoT Devices" <<device>> {
+  component "ESP32 Devices\n[C++/Arduino]" as esp32
+  note right of esp32
+    Smart switches
+    Sensors
+    Lights
+  end note
+}
+
+package "External Services" <<external>> {
+  component "Email Service\n[SMTP]" as email
+  component "Push Service\n[FCM/APNS]" as push
+  component "Weather API\n[OpenWeather]" as weather
+}
+
+' User relationships
+user --> mobile_app : Uses\n[HTTPS]
+user --> web_app : Uses\n[HTTPS]
+admin --> web_app : Manages\n[HTTPS]
+guest --> mobile_app : Views\n[HTTPS]
+
+' Mobile/Web to Backend
+mobile_app --> api : API calls\n[HTTPS/REST]
+web_app --> api : API calls\n[HTTPS/REST]
+
+' API Gateway to Services
+api --> auth : Validates tokens
+api --> device_svc : Device operations
+api --> automation_svc : Automation operations
+api --> notif_svc : Notification operations
+api --> ai_svc : AI operations
+api --> ota_svc : OTA operations
+
+' Services to Database
+auth --> db : Reads/Writes\n[SQL]
+device_svc --> db : Reads/Writes\n[SQL]
+automation_svc --> db : Reads/Writes\n[SQL]
+notif_svc --> db : Reads/Writes\n[SQL]
+ai_svc --> db : Reads/Writes\n[SQL]
+ota_svc --> db : Reads/Writes\n[SQL]
+
+' Services to Redis
+auth --> redis : Session cache
+device_svc --> redis : Device state cache
+
+' Services to MQTT
+device_svc --> mqtt : Publishes commands
+automation_svc --> mqtt : Publishes commands
+mqtt --> device_svc : Telemetry data
+
+' Devices to MQTT
+esp32 --> mqtt : Connects\n[MQTT/TLS]
+
+' OTA to Storage
+ota_svc --> s3 : Stores/Retrieves\nfirmware
+
+' Notification to External
+notif_svc --> email : Sends emails\n[SMTP]
+notif_svc --> push : Sends push\n[HTTP]
+
+' Automation to External
+automation_svc --> weather : Gets weather data\n[HTTPS]
+
+legend right
+  |= Color |= Component Type |
+  | <back:#E3F2FD>   </back> | Mobile Applications |
+  | <back:#F3E5F5>   </back> | Web Applications |
+  | <back:#E8F5E9>   </back> | Backend Services |
+  | <back:#FFF3E0>   </back> | Data Storage |
+  | <back:#FCE4EC>   </back> | IoT Devices |
+  | <back:#F1F8E9>   </back> | External Services |
+endlegend
+
+@enduml

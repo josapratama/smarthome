@@ -1,0 +1,522 @@
+@startuml Smart Home Class Diagram
+
+' Core Domain Models
+package "User Management" {
+  class UserAccount {
+    - id: number
+    - username: string
+    - email: string
+    - password: string
+    - role: UserRole
+    - isActive: boolean
+    - failedLoginCount: number
+    - lockedUntil: Date
+    - passwordChangedAt: Date
+    - createdAt: Date
+    - updatedAt: Date
+    - deletedAt: Date
+    --
+    + register(data): UserAccount
+    + login(credentials): AuthResult
+    + changePassword(oldPass, newPass): void
+    + resetPassword(token, newPass): void
+    + lockAccount(duration): void
+    + unlockAccount(): void
+  }
+  
+  enum UserRole {
+    USER
+    ADMIN
+  }
+  
+  class UserSession {
+    - id: number
+    - userId: number
+    - refreshTokenHash: string
+    - userAgent: string
+    - ipAddress: string
+    - expiresAt: Date
+    - revokedAt: Date
+    - createdAt: Date
+    --
+    + create(userId, token): UserSession
+    + refresh(): AuthTokens
+    + revoke(): void
+    + isExpired(): boolean
+  }
+  
+  class LoginAttempt {
+    - id: number
+    - userId: number
+    - usernameInput: string
+    - ipAddress: string
+    - isSuccess: boolean
+    - failReason: string
+    - attemptedAt: Date
+    --
+    + record(data): LoginAttempt
+  }
+}
+
+package "Home Management" {
+  class Home {
+    - id: number
+    - ownerUserId: number
+    - name: string
+    - addressText: string
+    - city: string
+    - postalCode: string
+    - latitude: number
+    - longitude: number
+    - createdAt: Date
+    - updatedAt: Date
+    - deletedAt: Date
+    --
+    + create(data): Home
+    + update(data): Home
+    + delete(): void
+    + restore(): void
+    + transferOwnership(newOwnerId): void
+    + addMember(userId, role): HomeMember
+    + removeMember(userId): void
+    + getMembers(): HomeMember[]
+    + getDevices(): Device[]
+    + getRooms(): Room[]
+  }
+  
+  class HomeMember {
+    - id: number
+    - homeId: number
+    - userId: number
+    - roleInHome: MemberRole
+    - status: MemberStatus
+    - inviteToken: string
+    - invitedAt: Date
+    - joinedAt: Date
+    - revokedAt: Date
+    - deletedAt: Date
+    --
+    + invite(userId, role): HomeMember
+    + accept(): void
+    + decline(): void
+    + revoke(): void
+    + updateRole(newRole): void
+  }
+  
+  enum MemberRole {
+    OWNER
+    ADMIN
+    MEMBER
+    GUEST
+  }
+  
+  enum MemberStatus {
+    PENDING
+    ACTIVE
+    REVOKED
+  }
+  
+  class Room {
+    - id: number
+    - homeId: number
+    - name: string
+    - createdAt: Date
+    - deletedAt: Date
+    --
+    + create(homeId, name): Room
+    + update(name): Room
+    + delete(): void
+    + restore(): void
+    + getDevices(): Device[]
+    + assignDevice(deviceId): void
+  }
+}
+
+package "Device Management" {
+  class Device {
+    - id: number
+    - homeId: number
+    - roomId: number
+    - pairedByUserId: number
+    - deviceName: string
+    - deviceType: string
+    - deviceKey: string
+    - mqttClientId: string
+    - status: boolean
+    - capabilities: JSON
+    - lastSeenAt: Date
+    - createdAt: Date
+    - updatedAt: Date
+    - deletedAt: Date
+    --
+    + pair(homeId, userId, type): Device
+    + unpair(): void
+    + updateStatus(online): void
+    + sendCommand(command): DeviceCommand
+    + getState(): DeviceState
+    + getTelemetry(limit): DeviceTelemetry[]
+    + assignToRoom(roomId): void
+  }
+  
+  class DeviceTelemetry {
+    - id: number
+    - deviceId: number
+    - temperature: number
+    - humidity: number
+    - pressure: number
+    - lightLevel: number
+    - motionDetected: boolean
+    - doorOpen: boolean
+    - powerConsumption: number
+    - batteryLevel: number
+    - customData: JSON
+    - recordedAt: Date
+    --
+    + record(deviceId, data): DeviceTelemetry
+    + getLatest(deviceId): DeviceTelemetry
+    + getHistory(deviceId, from, to): DeviceTelemetry[]
+  }
+  
+  class DeviceCommand {
+    - id: number
+    - deviceId: number
+    - issuedByUserId: number
+    - commandType: string
+    - payload: JSON
+    - status: CommandStatus
+    - sentAt: Date
+    - ackedAt: Date
+    - failedAt: Date
+    - errorMessage: string
+    - createdAt: Date
+    --
+    + create(deviceId, userId, command): DeviceCommand
+    + send(): void
+    + acknowledge(): void
+    + fail(error): void
+    + retry(): void
+  }
+  
+  enum CommandStatus {
+    PENDING
+    SENT
+    ACK
+    FAILED
+  }
+}
+
+package "Automation" {
+  class Scene {
+    - id: number
+    - homeId: number
+    - createdByUserId: number
+    - name: string
+    - description: string
+    - icon: string
+    - actions: JSON
+    - isActive: boolean
+    - createdAt: Date
+    - updatedAt: Date
+    - deletedAt: Date
+    --
+    + create(homeId, userId, data): Scene
+    + update(data): Scene
+    + delete(): void
+    + execute(): void
+    + activate(): void
+    + deactivate(): void
+  }
+  
+  class Automation {
+    - id: number
+    - homeId: number
+    - createdByUserId: number
+    - name: string
+    - description: string
+    - triggerType: string
+    - triggerConditions: JSON
+    - actions: JSON
+    - isActive: boolean
+    - lastTriggeredAt: Date
+    - createdAt: Date
+    - updatedAt: Date
+    - deletedAt: Date
+    --
+    + create(homeId, userId, data): Automation
+    + update(data): Automation
+    + delete(): void
+    + enable(): void
+    + disable(): void
+    + evaluateTrigger(event): boolean
+    + execute(): void
+  }
+}
+
+package "Notifications" {
+  class Notification {
+    - id: number
+    - userId: number
+    - homeId: number
+    - deviceId: number
+    - type: string
+    - title: string
+    - message: string
+    - severity: Severity
+    - isRead: boolean
+    - readAt: Date
+    - createdAt: Date
+    --
+    + create(userId, data): Notification
+    + markAsRead(): void
+    + send(): void
+  }
+  
+  class Alarm {
+    - id: number
+    - homeId: number
+    - triggeredByDeviceId: number
+    - type: string
+    - severity: Severity
+    - message: string
+    - status: AlarmStatus
+    - triggeredAt: Date
+    - acknowledgedAt: Date
+    - resolvedAt: Date
+    --
+    + trigger(homeId, deviceId, data): Alarm
+    + acknowledge(): void
+    + resolve(): void
+  }
+  
+  enum Severity {
+    INFO
+    WARNING
+    ERROR
+    CRITICAL
+  }
+  
+  enum AlarmStatus {
+    ACTIVE
+    ACK
+    RESOLVED
+  }
+}
+
+package "OTA Updates" {
+  class FirmwareRelease {
+    - id: number
+    - version: string
+    - deviceType: string
+    - filePath: string
+    - fileSize: number
+    - checksum: string
+    - releaseNotes: string
+    - isStable: boolean
+    - releasedAt: Date
+    - createdAt: Date
+    --
+    + upload(file, metadata): FirmwareRelease
+    + getLatest(deviceType): FirmwareRelease
+    + verify(checksum): boolean
+  }
+  
+  class OtaJob {
+    - id: number
+    - deviceId: number
+    - firmwareReleaseId: number
+    - initiatedByUserId: number
+    - status: OtaStatus
+    - progress: number
+    - startedAt: Date
+    - completedAt: Date
+    - failedAt: Date
+    - errorMessage: string
+    - createdAt: Date
+    --
+    + create(deviceId, firmwareId, userId): OtaJob
+    + start(): void
+    + updateProgress(percent): void
+    + complete(): void
+    + fail(error): void
+  }
+  
+  enum OtaStatus {
+    PENDING
+    IN_PROGRESS
+    COMPLETED
+    FAILED
+  }
+}
+
+package "AI & Analytics" {
+  class AiModel {
+    - id: number
+    - homeId: number
+    - modelType: string
+    - modelVersion: string
+    - trainingData: JSON
+    - accuracy: number
+    - isActive: boolean
+    - trainedAt: Date
+    - createdAt: Date
+    - updatedAt: Date
+    --
+    + train(data): AiModel
+    + predict(input): AiPrediction
+    + evaluate(): number
+    + activate(): void
+    + deactivate(): void
+  }
+  
+  class AiPrediction {
+    - id: number
+    - modelId: number
+    - deviceId: number
+    - predictionType: string
+    - inputData: JSON
+    - outputData: JSON
+    - confidence: number
+    - isCorrect: boolean
+    - predictedAt: Date
+    - verifiedAt: Date
+    --
+    + create(modelId, input): AiPrediction
+    + verify(actual): void
+  }
+  
+  class UserPreference {
+    - id: number
+    - userId: number
+    - homeId: number
+    - preferenceType: string
+    - preferenceKey: string
+    - preferenceValue: JSON
+    - createdAt: Date
+    - updatedAt: Date
+    --
+    + set(userId, homeId, key, value): UserPreference
+    + get(userId, homeId, key): any
+    + update(value): UserPreference
+    + delete(): void
+  }
+}
+
+' Services Layer
+package "Services" {
+  class AuthService {
+    + register(data): UserAccount
+    + login(credentials): AuthResult
+    + logout(sessionId): void
+    + refreshToken(token): AuthTokens
+    + changePassword(userId, oldPass, newPass): void
+    + resetPassword(token, newPass): void
+  }
+  
+  class HomeService {
+    + createHome(userId, data): Home
+    + updateHome(homeId, data): Home
+    + deleteHome(homeId): void
+    + getHome(homeId): Home
+    + listHomes(userId): Home[]
+    + inviteMember(homeId, userId, role): HomeMember
+    + removeMember(homeId, userId): void
+  }
+  
+  class DeviceService {
+    + pairDevice(homeId, userId, type): Device
+    + unpairDevice(deviceId): void
+    + controlDevice(deviceId, command): void
+    + getDeviceState(deviceId): DeviceState
+    + updateDeviceStatus(deviceId, status): void
+    + processTelemetry(deviceId, data): void
+  }
+  
+  class AutomationService {
+    + createAutomation(homeId, userId, data): Automation
+    + updateAutomation(id, data): Automation
+    + deleteAutomation(id): void
+    + evaluateTriggers(event): void
+    + executeAutomation(id): void
+  }
+  
+  class MqttService {
+    + connect(): void
+    + disconnect(): void
+    + publish(topic, payload): void
+    + subscribe(topic, handler): void
+    + handleHeartbeat(deviceId, data): void
+    + handleTelemetry(deviceId, data): void
+    + handleCommandAck(deviceId, commandId): void
+  }
+  
+  class NotificationService {
+    + sendNotification(userId, data): Notification
+    + sendPushNotification(userId, message): void
+    + sendEmail(userId, subject, body): void
+    + triggerAlarm(homeId, deviceId, data): Alarm
+  }
+  
+  class OtaService {
+    + uploadFirmware(file, metadata): FirmwareRelease
+    + triggerUpdate(deviceId, firmwareId): OtaJob
+    + monitorProgress(jobId): OtaJob
+  }
+  
+  class AiService {
+    + trainModel(homeId, type, data): AiModel
+    + predict(modelId, input): AiPrediction
+    + optimizeEnergy(homeId): void
+    + detectAnomalies(homeId): void
+  }
+}
+
+' Relationships
+UserAccount "1" -- "0..*" UserSession
+UserAccount "1" -- "0..*" LoginAttempt
+UserAccount "1" -- "0..*" Home : owns
+UserAccount "1" -- "0..*" HomeMember : member of
+UserAccount "1" -- "0..*" Device : pairs
+UserAccount "1" -- "0..*" DeviceCommand : issues
+UserAccount "1" -- "0..*" Scene : creates
+UserAccount "1" -- "0..*" Automation : creates
+UserAccount "1" -- "0..*" Notification : receives
+UserAccount "1" -- "0..*" UserPreference : has
+
+Home "1" -- "0..*" HomeMember : has
+Home "1" -- "0..*" Room : contains
+Home "1" -- "0..*" Device : contains
+Home "1" -- "0..*" Scene : has
+Home "1" -- "0..*" Automation : has
+Home "1" -- "0..*" Alarm : has
+Home "1" -- "0..*" AiModel : has
+
+Room "1" -- "0..*" Device : contains
+
+Device "1" -- "0..*" DeviceTelemetry : generates
+Device "1" -- "0..*" DeviceCommand : receives
+Device "1" -- "0..*" OtaJob : receives
+Device "1" -- "0..*" AiPrediction : analyzed by
+
+FirmwareRelease "1" -- "0..*" OtaJob : used in
+
+AiModel "1" -- "0..*" AiPrediction : generates
+
+' Service dependencies
+AuthService ..> UserAccount
+AuthService ..> UserSession
+HomeService ..> Home
+HomeService ..> HomeMember
+DeviceService ..> Device
+DeviceService ..> DeviceTelemetry
+DeviceService ..> DeviceCommand
+AutomationService ..> Automation
+AutomationService ..> Scene
+MqttService ..> Device
+NotificationService ..> Notification
+NotificationService ..> Alarm
+OtaService ..> FirmwareRelease
+OtaService ..> OtaJob
+AiService ..> AiModel
+AiService ..> AiPrediction
+
+@enduml

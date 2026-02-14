@@ -1,0 +1,113 @@
+@startuml Device Pairing Activity Diagram
+
+start
+
+:User opens mobile app;
+
+:Navigate to "Add Device" screen;
+
+:Select device type\n(Light, Switch, Sensor, etc.);
+
+:App generates pairing request;
+
+:Send pairing request to backend\nPOST /api/v1/devices;
+
+partition "Backend Processing" {
+  :Validate user authentication;
+  
+  if (User authenticated?) then (no)
+    :Return 401 Unauthorized;
+    stop
+  else (yes)
+  endif
+  
+  :Check home access permission;
+  
+  if (User has access to home?) then (no)
+    :Return 403 Forbidden;
+    stop
+  else (yes)
+  endif
+  
+  :Generate unique device key;
+  
+  :Generate MQTT client ID;
+  
+  :Create device record in database;
+  
+  :Return device credentials\n{deviceId, deviceKey, mqttClientId};
+}
+
+:Display QR code or pairing code\ncontaining device credentials;
+
+note right
+  QR Code contains:
+  - Device ID
+  - Device Key
+  - MQTT Broker URL
+  - Home ID
+end note
+
+partition "Device Side" {
+  :User scans QR code with device\nor enters pairing code manually;
+  
+  :Device stores credentials\nin flash memory;
+  
+  :Device connects to WiFi;
+  
+  if (WiFi connected?) then (no)
+    :Show WiFi error LED;
+    :Retry connection;
+    backward :Wait 5 seconds;
+  else (yes)
+  endif
+  
+  :Device connects to MQTT broker\nusing credentials;
+  
+  if (MQTT connected?) then (no)
+    :Show MQTT error LED;
+    :Retry connection;
+    backward :Wait 5 seconds;
+  else (yes)
+  endif
+  
+  :Subscribe to command topic\nhome/{homeId}/device/{deviceId}/command;
+  
+  :Send initial heartbeat\nPOST /api/v1/devices/{id}/heartbeat;
+  
+  :Send initial telemetry data;
+}
+
+partition "Backend Verification" {
+  :Receive heartbeat from device;
+  
+  :Verify device key;
+  
+  if (Device key valid?) then (no)
+    :Return 401 Unauthorized;
+    :Device shows error;
+    stop
+  else (yes)
+  endif
+  
+  :Update device status to ONLINE;
+  
+  :Update lastSeenAt timestamp;
+  
+  :Return success response;
+}
+
+:App polls device status;
+
+if (Device online?) then (yes)
+  :Show success message\n"Device paired successfully";
+  
+  :Navigate to device detail screen;
+  
+  :User can now control device;
+  
+  stop
+else (no after timeout)
+  :Show error message\n"Device pairing failed";
+  
+  if (User wants to retry?) then (yes

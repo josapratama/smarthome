@@ -1,0 +1,166 @@
+@startuml Automation Execution Activity Diagram
+
+start
+
+partition "Trigger Detection" {
+  if (Trigger Type?) then (Sensor Threshold)
+    :Device sends telemetry data;
+    :Telemetry handler receives data;
+    :Check sensor value against threshold;
+  elseif (Schedule/Time-based) then
+    :System scheduler checks time;
+    :Match with automation schedule;
+  elseif (Device State Change) then
+    :Device state changes;
+    :State change event triggered;
+  elseif (Manual Trigger) then
+    :User manually triggers automation;
+  else (Geofence)
+    :User location changes;
+    :Check if entered/exited geofence;
+  endif
+}
+
+:Query active automations for home;
+
+if (Any automations found?) then (no)
+  stop
+else (yes)
+endif
+
+fork
+  :Load automation 1;
+fork again
+  :Load automation 2;
+fork again
+  :Load automation N;
+end fork
+
+partition "Condition Evaluation" {
+  :Parse trigger conditions;
+  
+  :Evaluate conditions\n(AND/OR logic);
+  
+  if (All conditions met?) then (no)
+    :Log evaluation result;
+    stop
+  else (yes)
+  endif
+  
+  :Check additional constraints\n(time window, cooldown period);
+  
+  if (Constraints satisfied?) then (no)
+    :Log constraint violation;
+    stop
+  else (yes)
+  endif
+}
+
+:Mark automation as triggered;
+
+:Update lastTriggeredAt timestamp;
+
+:Parse action list from automation;
+
+partition "Action Execution" {
+  fork
+    partition "Device Control Actions" {
+      :Get target device(s);
+      
+      repeat
+        :Create device command;
+        
+        :Publish MQTT command;
+        
+        :Wait for acknowledgment;
+        
+        if (ACK received?) then (yes)
+          :Mark action as successful;
+        else (no after timeout)
+          :Mark action as failed;
+          :Log error;
+        endif
+        
+      repeat while (More devices?) is (yes)
+      ->no;
+    }
+  fork again
+    partition "Scene Execution" {
+      :Get scene details;
+      
+      :Parse scene actions;
+      
+      :Execute scene actions\n(similar to device control);
+      
+      :Log scene execution;
+    }
+  fork again
+    partition "Notification Actions" {
+      :Create notification record;
+      
+      :Get target user(s);
+      
+      repeat
+        :Send push notification;
+        
+        :Send email (if configured);
+        
+        :Send SMS (if configured);
+        
+      repeat while (More users?) is (yes)
+      ->no;
+    }
+  fork again
+    partition "Webhook Actions" {
+      :Parse webhook URL;
+      
+      :Prepare payload;
+      
+      :Send HTTP request;
+      
+      if (Response OK?) then (yes)
+        :Log success;
+      else (no)
+        :Log failure;
+        :Retry if configured;
+      endif
+    }
+  end fork
+}
+
+:Collect action results;
+
+:Calculate success rate;
+
+if (All actions successful?) then (yes)
+  :Log automation success;
+  
+  :Update automation statistics;
+  
+  :Send success notification\n(if configured);
+else (partial or failed)
+  :Log automation failure;
+  
+  :Create error notification;
+  
+  :Send alert to admin;
+  
+  if (Retry enabled?) then (yes)
+    :Schedule retry;
+    backward :Wait retry delay;
+  else (no)
+  endif
+endif
+
+:Check if automation should be disabled\n(max failures reached);
+
+if (Should disable?) then (yes)
+  :Disable automation;
+  
+  :Notify home owner;
+else (no)
+endif
+
+stop
+
+@enduml

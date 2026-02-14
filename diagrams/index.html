@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Home System - UML Diagrams</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu,
+          Cantarell, sans-serif;
+        line-height: 1.6;
+        color: #333;
+        background: #f5f5f5;
+      }
+
+      header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 2rem;
+      }
+
+      .intro {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      .diagram-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      .diagram-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .diagram-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      }
+
+      .diagram-card h3 {
+        color: #667eea;
+        margin-bottom: 0.5rem;
+        font-size: 1.3rem;
+      }
+
+      .diagram-card .file {
+        font-family: "Courier New", monospace;
+        background: #f8f9fa;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        color: #e83e8c;
+        display: inline-block;
+        margin-bottom: 1rem;
+      }
+
+      .diagram-card p {
+        color: #666;
+        margin-bottom: 1rem;
+      }
+
+      .diagram-card ul {
+        list-style: none;
+        padding-left: 0;
+      }
+
+      .diagram-card ul li {
+        padding: 0.3rem 0;
+        color: #555;
+      }
+
+      .diagram-card ul li:before {
+        content: "→ ";
+        color: #667eea;
+        font-weight: bold;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .badge-structural {
+        background: #e3f2fd;
+        color: #1976d2;
+      }
+
+      .badge-behavioral {
+        background: #f3e5f5;
+        color: #7b1fa2;
+      }
+
+      .badge-interaction {
+        background: #e8f5e9;
+        color: #388e3c;
+      }
+
+      .badge-deployment {
+        background: #fff3e0;
+        color: #f57c00;
+      }
+
+      .tools {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      .tools h2 {
+        color: #667eea;
+        margin-bottom: 1rem;
+      }
+
+      .tool-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+      }
+
+      .tool-item {
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border-left: 4px solid #667eea;
+      }
+
+      .tool-item h4 {
+        margin-bottom: 0.5rem;
+        color: #333;
+      }
+
+      .tool-item p {
+        font-size: 0.9rem;
+        color: #666;
+      }
+
+      footer {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+        background: white;
+        margin-top: 2rem;
+      }
+
+      code {
+        background: #f8f9fa;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+        font-family: "Courier New", monospace;
+        font-size: 0.9rem;
+        color: #e83e8c;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🏠 Smart Home System</h1>
+      <p>UML Diagrams Documentation</p>
+    </header>
+
+    <div class="container">
+      <div class="intro">
+        <h2>📋 Overview</h2>
+        <p>
+          Dokumentasi visual lengkap untuk sistem Smart Home menggunakan
+          PlantUML. Diagram-diagram ini menggambarkan arsitektur, struktur data,
+          alur proses, dan interaksi antar komponen dalam sistem.
+        </p>
+      </div>
+
+      <h2 style="margin-bottom: 1.5rem; color: #667eea">
+        📊 Available Diagrams
+      </h2>
+
+      <div class="diagram-grid">
+        <!-- ERD -->
+        <div class="diagram-card">
+          <span class="badge badge-structural">Structural</span>
+          <h3>Entity Relationship Diagram</h3>
+          <div class="file">erd.puml</div>
+          <p>
+            Struktur database lengkap dengan semua tabel, kolom, dan relasi.
+          </p>
+          <ul>
+            <li>15+ entitas utama</li>
+            <li>Primary & Foreign keys</li>
+            <li>Relasi antar tabel</li>
+            <li>Tipe data lengkap</li>
+          </ul>
+        </div>
+
+        <!-- Use Case -->
+        <div class="diagram-card">
+          <span class="badge badge-behavioral">Behavioral</span>
+          <h3>Use Case Diagram</h3>
+          <div class="file">usecase.puml</div>
+          <p>Semua use case dalam sistem dan aktor yang terlibat.</p>
+          <ul>
+            <li>5 aktor (User, Admin, Guest, Device, Scheduler)</li>
+            <li>80+ use cases</li>
+            <li>8 kategori fitur</li>
+            <li>Include & extend relationships</li>
+          </ul>
+        </div>
+
+        <!-- Class Diagram -->
+        <div class="diagram-card">
+          <span class="badge badge-structural">Structural</span>
+          <h3>Class Diagram</h3>
+          <div class="file">class-diagram.puml</div>
+          <p>Struktur class lengkap dengan atribut, method, dan relasi.</p>
+          <ul>
+            <li>8 packages</li>
+            <li>30+ classes</li>
+            <li>Enums & interfaces</li>
+            <li>Service layer</li>
+          </ul>
+        </div>
+
+        <!-- Architecture -->
+        <div class="diagram-card">
+          <span class="badge badge-deployment">Deployment</span>
+          <h3>System Architecture</h3>
+          <div class="file">architecture.puml</div>
+          <p>Arsitektur sistem dengan C4 Container Diagram.</p>
+          <ul>
+            <li>Container-level view</li>
+            <li>Technology stack</li>
+            <li>Communication protocols</li>
+            <li>External integrations</li>
+          </ul>
+        </div>
+
+        <!-- Deployment -->
+        <div class="diagram-card">
+          <span class="badge badge-deployment">Deployment</span>
+          <h3>Deployment Diagram</h3>
+          <div class="file">deployment.puml</div>
+          <p>Infrastruktur deployment dengan Docker containers.</p>
+          <ul>
+            <li>Server nodes</li>
+            <li>Docker containers</li>
+            <li>Network topology</li>
+            <li>Cloud infrastructure</li>
+          </ul>
+        </div>
+
+        <!-- State Diagram -->
+        <div class="diagram-card">
+          <span class="badge badge-behavioral">Behavioral</span>
+          <h3>Device State Machine</h3>
+          <div class="file">state-device.puml</div>
+          <p>State machine untuk lifecycle IoT device.</p>
+          <ul>
+            <li>5 states utama</li>
+            <li>Transitions & events</li>
+            <li>Error handling</li>
+            <li>OTA update flow</li>
+          </ul>
+        </div>
+
+        <!-- Sequence: Login -->
+        <div class="diagram-card">
+          <span class="badge badge-interaction">Interaction</span>
+          <h3>Login Sequence</h3>
+          <div class="file">sequence-login.puml</div>
+          <p>Alur proses login dengan berbagai skenario.</p>
+          <ul>
+            <li>Authentication flow</li>
+            <li>JWT token generation</li>
+            <li>Session management</li>
+            <li>Error scenarios</li>
+          </ul>
+        </div>
+
+        <!-- Sequence: Device Control -->
+        <div class="diagram-card">
+          <span class="badge badge-interaction">Interaction</span>
+          <h3>Device Control Sequence</h3>
+          <div class="file">sequence-device-control.puml</div>
+          <p>Alur kontrol device dari user hingga device merespon.</p>
+          <ul>
+            <li>Command flow</li>
+            <li>MQTT communication</li>
+            <li>State updates</li>
+            <li>Acknowledgments</li>
+          </ul>
+        </div>
+
+        <!-- Sequence: Automation -->
+        <div class="diagram-card">
+          <span class="badge badge-interaction">Interaction</span>
+          <h3>Automation Trigger Sequence</h3>
+          <div class="file">sequence-automation.puml</div>
+          <p>Alur eksekusi automation ketika trigger terpenuhi.</p>
+          <ul>
+            <li>Trigger evaluation</li>
+            <li>Condition checking</li>
+            <li>Action execution</li>
+            <li>Notification flow</li>
+          </ul>
+        </div>
+
+        <!-- Activity: Device Pairing -->
+        <div class="diagram-card">
+          <span class="badge badge-behavioral">Behavioral</span>
+          <h3>Device Pairing Activity</h3>
+          <div class="file">activity-device-pairing.puml</div>
+          <p>Alur lengkap proses pairing device baru.</p>
+          <ul>
+            <li>QR code generation</li>
+            <li>WiFi setup</li>
+            <li>MQTT connection</li>
+            <li>Verification</li>
+          </ul>
+        </div>
+
+        <!-- Activity: Automation -->
+        <div class="diagram-card">
+          <span class="badge badge-behavioral">Behavioral</span>
+          <h3>Automation Execution Activity</h3>
+          <div class="file">activity-automation-execution.puml</div>
+          <p>Alur eksekusi automation dengan berbagai tipe trigger.</p>
+          <ul>
+            <li>Multiple trigger types</li>
+            <li>Condition evaluation</li>
+            <li>Parallel actions</li>
+            <li>Error handling</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tools">
+        <h2>🛠️ Tools & Setup</h2>
+        <div class="tool-list">
+          <div class="tool-item">
+            <h4>VS Code Extension</h4>
+            <p>
+              Install PlantUML extension by jebbs untuk preview diagram langsung
+              di editor.
+            </p>
+          </div>
+          <div class="tool-item">
+            <h4>Online Viewer</h4>
+            <p>
+              Gunakan
+              <a href="http://www.plantuml.com/plantuml/uml/" target="_blank"
+                >plantuml.com</a
+              >
+              untuk view tanpa install.
+            </p>
+          </div>
+          <div class="tool-item">
+            <h4>CLI Tool</h4>
+            <p>
+              Install <code>node-plantuml</code> untuk generate diagram via
+              command line.
+            </p>
+          </div>
+          <div class="tool-item">
+            <h4>Export Formats</h4>
+            <p>Support PNG, SVG, PDF, dan format lainnya untuk dokumentasi.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro">
+        <h2>📖 How to Use</h2>
+        <ol style="padding-left: 1.5rem">
+          <li style="margin-bottom: 0.5rem">
+            <strong>Preview in VS Code:</strong> Buka file
+            <code>.puml</code> dan tekan <code>Alt+D</code>
+          </li>
+          <li style="margin-bottom: 0.5rem">
+            <strong>Export to Image:</strong> Klik kanan pada diagram → "Export
+            Current Diagram"
+          </li>
+          <li style="margin-bottom: 0.5rem">
+            <strong>Online View:</strong> Copy isi file dan paste ke
+            plantuml.com
+          </li>
+          <li style="margin-bottom: 0.5rem">
+            <strong>Batch Export:</strong> Gunakan CLI tool untuk generate semua
+            diagram sekaligus
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <footer>
+      <p>Smart Home System Documentation &copy; 2026</p>
+      <p style="margin-top: 0.5rem; font-size: 0.9rem">
+        Built with PlantUML |
+        <a href="README.md" style="color: #667eea; text-decoration: none"
+          >View README</a
+        >
+      </p>
+    </footer>
+  </body>
+</html>

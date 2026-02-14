@@ -1,0 +1,185 @@
+@startuml Smart Home Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "User" as user
+actor "Admin" as admin
+actor "Guest" as guest
+actor "IoT Device" as device
+actor "System Scheduler" as scheduler
+
+rectangle "Smart Home System" {
+  
+  package "Authentication & Authorization" {
+    usecase "Register Account" as UC1
+    usecase "Login" as UC2
+    usecase "Logout" as UC3
+    usecase "Change Password" as UC4
+    usecase "Reset Password" as UC5
+    usecase "Manage Sessions" as UC6
+  }
+  
+  package "Home Management" {
+    usecase "Create Home" as UC10
+    usecase "Update Home Info" as UC11
+    usecase "Delete Home" as UC12
+    usecase "Invite Member" as UC13
+    usecase "Accept Invitation" as UC14
+    usecase "Remove Member" as UC15
+    usecase "Transfer Ownership" as UC16
+    usecase "View Home Details" as UC17
+  }
+  
+  package "Room Management" {
+    usecase "Create Room" as UC20
+    usecase "Update Room" as UC21
+    usecase "Delete Room" as UC22
+    usecase "View Rooms" as UC23
+    usecase "Assign Device to Room" as UC24
+  }
+  
+  package "Device Management" {
+    usecase "Pair Device" as UC30
+    usecase "Unpair Device" as UC31
+    usecase "Control Device" as UC32
+    usecase "View Device Status" as UC33
+    usecase "View Device History" as UC34
+    usecase "Update Device Settings" as UC35
+    usecase "Send Heartbeat" as UC36
+    usecase "Report Telemetry" as UC37
+  }
+  
+  package "Automation & Scenes" {
+    usecase "Create Scene" as UC40
+    usecase "Execute Scene" as UC41
+    usecase "Update Scene" as UC42
+    usecase "Delete Scene" as UC43
+    usecase "Create Automation" as UC44
+    usecase "Enable/Disable Automation" as UC45
+    usecase "Update Automation" as UC46
+    usecase "Delete Automation" as UC47
+    usecase "Trigger Automation" as UC48
+  }
+  
+  package "Notifications & Alarms" {
+    usecase "View Notifications" as UC50
+    usecase "Mark as Read" as UC51
+    usecase "View Alarms" as UC52
+    usecase "Acknowledge Alarm" as UC53
+    usecase "Resolve Alarm" as UC54
+    usecase "Send Alert" as UC55
+  }
+  
+  package "Firmware & OTA Updates" {
+    usecase "Upload Firmware" as UC60
+    usecase "Trigger OTA Update" as UC61
+    usecase "Monitor Update Progress" as UC62
+    usecase "Download Firmware" as UC63
+    usecase "Report Update Status" as UC64
+  }
+  
+  package "AI & Analytics" {
+    usecase "Train AI Model" as UC70
+    usecase "Generate Predictions" as UC71
+    usecase "View Analytics" as UC72
+    usecase "Optimize Energy Usage" as UC73
+    usecase "Detect Anomalies" as UC74
+  }
+  
+  package "User Preferences" {
+    usecase "Set Preferences" as UC80
+    usecase "View Preferences" as UC81
+    usecase "Update Preferences" as UC82
+  }
+}
+
+' User relationships
+user --> UC1
+user --> UC2
+user --> UC3
+user --> UC4
+user --> UC5
+user --> UC6
+
+user --> UC10
+user --> UC11
+user --> UC12
+user --> UC13
+user --> UC14
+user --> UC17
+
+user --> UC20
+user --> UC21
+user --> UC22
+user --> UC23
+user --> UC24
+
+user --> UC30
+user --> UC31
+user --> UC32
+user --> UC33
+user --> UC34
+user --> UC35
+
+user --> UC40
+user --> UC41
+user --> UC42
+user --> UC43
+user --> UC44
+user --> UC45
+user --> UC46
+user --> UC47
+
+user --> UC50
+user --> UC51
+user --> UC52
+user --> UC53
+user --> UC54
+
+user --> UC62
+user --> UC72
+
+user --> UC80
+user --> UC81
+user --> UC82
+
+' Admin relationships
+admin --> UC15
+admin --> UC16
+admin --> UC60
+admin --> UC61
+admin --> UC70
+admin --> UC73
+admin --> UC74
+
+' Guest relationships
+guest --> UC2
+guest --> UC17
+guest --> UC23
+guest --> UC33
+
+' Device relationships
+device --> UC36
+device --> UC37
+device --> UC63
+device --> UC64
+
+' Scheduler relationships
+scheduler --> UC48
+scheduler --> UC55
+scheduler --> UC71
+
+' Include relationships
+UC32 ..> UC33 : <<include>>
+UC41 ..> UC32 : <<include>>
+UC48 ..> UC32 : <<include>>
+UC30 ..> UC17 : <<include>>
+UC61 ..> UC60 : <<include>>
+
+' Extend relationships
+UC37 ..> UC55 : <<extend>>
+UC37 ..> UC74 : <<extend>>
+UC71 ..> UC73 : <<extend>>
+
+@enduml

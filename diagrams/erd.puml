@@ -1,0 +1,328 @@
+@startuml Smart Home ERD
+!define Table(name,desc) class name as "desc" << (T,#FFAAAA) >>
+!define primary_key(x) <b><color:red>x</color></b>
+!define foreign_key(x) <color:blue>x</color>
+!define unique(x) <color:green>x</color>
+
+hide methods
+hide stereotypes
+
+' User Management
+entity "UserAccount" as user {
+  primary_key(id: INT)
+  --
+  unique(username: VARCHAR)
+  unique(email: VARCHAR)
+  password: VARCHAR
+  role: ENUM(USER, ADMIN)
+  isActive: BOOLEAN
+  failedLoginCount: INT
+  lockedUntil: DATETIME
+  passwordChangedAt: DATETIME
+  createdAt: DATETIME
+  updatedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+entity "UserSession" as session {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  refreshTokenHash: VARCHAR
+  userAgent: VARCHAR
+  ipAddress: VARCHAR
+  expiresAt: DATETIME
+  revokedAt: DATETIME
+  createdAt: DATETIME
+}
+
+entity "LoginAttempt" as login_attempt {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  usernameInput: VARCHAR
+  ipAddress: VARCHAR
+  isSuccess: BOOLEAN
+  failReason: VARCHAR
+  attemptedAt: DATETIME
+}
+
+entity "LoginHistory" as login_history {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  ipAddress: VARCHAR
+  loggedInAt: DATETIME
+}
+
+entity "PasswordReset" as password_reset {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  unique(token: VARCHAR)
+  expiresAt: DATETIME
+  usedAt: DATETIME
+  createdAt: DATETIME
+}
+
+' Home Management
+entity "Home" as home {
+  primary_key(id: INT)
+  --
+  foreign_key(ownerUserId: INT)
+  name: VARCHAR
+  addressText: VARCHAR
+  city: VARCHAR
+  postalCode: VARCHAR
+  latitude: DECIMAL
+  longitude: DECIMAL
+  createdAt: DATETIME
+  updatedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+entity "HomeMember" as home_member {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  foreign_key(userId: INT)
+  roleInHome: ENUM(OWNER, ADMIN, MEMBER, GUEST)
+  status: ENUM(PENDING, ACTIVE, REVOKED)
+  inviteToken: VARCHAR
+  invitedAt: DATETIME
+  joinedAt: DATETIME
+  revokedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+' Device Management
+entity "Device" as device {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  foreign_key(roomId: INT)
+  foreign_key(pairedByUserId: INT)
+  deviceName: VARCHAR
+  deviceType: VARCHAR
+  deviceKey: VARCHAR
+  mqttClientId: VARCHAR
+  status: BOOLEAN
+  capabilities: JSON
+  lastSeenAt: DATETIME
+  createdAt: DATETIME
+  updatedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+entity "Room" as room {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  name: VARCHAR
+  createdAt: DATETIME
+  deletedAt: DATETIME
+}
+
+entity "DeviceTelemetry" as telemetry {
+  primary_key(id: INT)
+  --
+  foreign_key(deviceId: INT)
+  temperature: DECIMAL
+  humidity: DECIMAL
+  pressure: DECIMAL
+  lightLevel: INT
+  motionDetected: BOOLEAN
+  doorOpen: BOOLEAN
+  powerConsumption: DECIMAL
+  batteryLevel: INT
+  customData: JSON
+  recordedAt: DATETIME
+}
+
+entity "DeviceCommand" as command {
+  primary_key(id: INT)
+  --
+  foreign_key(deviceId: INT)
+  foreign_key(issuedByUserId: INT)
+  commandType: VARCHAR
+  payload: JSON
+  status: ENUM(PENDING, SENT, ACK, FAILED)
+  sentAt: DATETIME
+  ackedAt: DATETIME
+  failedAt: DATETIME
+  errorMessage: VARCHAR
+  createdAt: DATETIME
+}
+
+' Automation
+entity "Scene" as scene {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  foreign_key(createdByUserId: INT)
+  name: VARCHAR
+  description: VARCHAR
+  icon: VARCHAR
+  actions: JSON
+  isActive: BOOLEAN
+  createdAt: DATETIME
+  updatedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+entity "Automation" as automation {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  foreign_key(createdByUserId: INT)
+  name: VARCHAR
+  description: VARCHAR
+  triggerType: VARCHAR
+  triggerConditions: JSON
+  actions: JSON
+  isActive: BOOLEAN
+  lastTriggeredAt: DATETIME
+  createdAt: DATETIME
+  updatedAt: DATETIME
+  deletedAt: DATETIME
+}
+
+' Notifications
+entity "Notification" as notification {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  foreign_key(homeId: INT)
+  foreign_key(deviceId: INT)
+  type: VARCHAR
+  title: VARCHAR
+  message: VARCHAR
+  severity: ENUM(INFO, WARNING, ERROR, CRITICAL)
+  isRead: BOOLEAN
+  readAt: DATETIME
+  createdAt: DATETIME
+}
+
+entity "Alarm" as alarm {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  foreign_key(triggeredByDeviceId: INT)
+  type: VARCHAR
+  severity: ENUM(LOW, MEDIUM, HIGH, CRITICAL)
+  message: VARCHAR
+  status: ENUM(ACTIVE, ACK, RESOLVED)
+  triggeredAt: DATETIME
+  acknowledgedAt: DATETIME
+  resolvedAt: DATETIME
+}
+
+' OTA Updates
+entity "FirmwareRelease" as firmware {
+  primary_key(id: INT)
+  --
+  version: VARCHAR
+  deviceType: VARCHAR
+  filePath: VARCHAR
+  fileSize: INT
+  checksum: VARCHAR
+  releaseNotes: TEXT
+  isStable: BOOLEAN
+  releasedAt: DATETIME
+  createdAt: DATETIME
+}
+
+entity "OtaJob" as ota_job {
+  primary_key(id: INT)
+  --
+  foreign_key(deviceId: INT)
+  foreign_key(firmwareReleaseId: INT)
+  foreign_key(initiatedByUserId: INT)
+  status: ENUM(PENDING, IN_PROGRESS, COMPLETED, FAILED)
+  progress: INT
+  startedAt: DATETIME
+  completedAt: DATETIME
+  failedAt: DATETIME
+  errorMessage: VARCHAR
+  createdAt: DATETIME
+}
+
+' AI/ML
+entity "AiModel" as ai_model {
+  primary_key(id: INT)
+  --
+  foreign_key(homeId: INT)
+  modelType: VARCHAR
+  modelVersion: VARCHAR
+  trainingData: JSON
+  accuracy: DECIMAL
+  isActive: BOOLEAN
+  trainedAt: DATETIME
+  createdAt: DATETIME
+  updatedAt: DATETIME
+}
+
+entity "AiPrediction" as ai_prediction {
+  primary_key(id: INT)
+  --
+  foreign_key(modelId: INT)
+  foreign_key(deviceId: INT)
+  predictionType: VARCHAR
+  inputData: JSON
+  outputData: JSON
+  confidence: DECIMAL
+  isCorrect: BOOLEAN
+  predictedAt: DATETIME
+  verifiedAt: DATETIME
+}
+
+entity "UserPreference" as user_pref {
+  primary_key(id: INT)
+  --
+  foreign_key(userId: INT)
+  foreign_key(homeId: INT)
+  preferenceType: VARCHAR
+  preferenceKey: VARCHAR
+  preferenceValue: JSON
+  createdAt: DATETIME
+  updatedAt: DATETIME
+}
+
+' Relationships
+user ||--o{ session : "has"
+user ||--o{ login_attempt : "has"
+user ||--o{ login_history : "has"
+user ||--o{ password_reset : "has"
+user ||--o{ home : "owns"
+user ||--o{ home_member : "member of"
+user ||--o{ device : "pairs"
+user ||--o{ command : "issues"
+user ||--o{ scene : "creates"
+user ||--o{ automation : "creates"
+user ||--o{ notification : "receives"
+user ||--o{ ota_job : "initiates"
+user ||--o{ user_pref : "has"
+
+home ||--o{ home_member : "has"
+home ||--o{ room : "contains"
+home ||--o{ device : "contains"
+home ||--o{ scene : "has"
+home ||--o{ automation : "has"
+home ||--o{ notification : "belongs to"
+home ||--o{ alarm : "has"
+home ||--o{ ai_model : "has"
+
+room ||--o{ device : "contains"
+
+device ||--o{ telemetry : "generates"
+device ||--o{ command : "receives"
+device ||--o{ notification : "triggers"
+device ||--o{ alarm : "triggers"
+device ||--o{ ota_job : "receives"
+device ||--o{ ai_prediction : "analyzed by"
+
+firmware ||--o{ ota_job : "used in"
+
+ai_model ||--o{ ai_prediction : "generates"
+
+@enduml

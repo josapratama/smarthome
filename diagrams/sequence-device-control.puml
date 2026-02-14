@@ -1,0 +1,93 @@
+@startuml Device Control Sequence
+
+actor User
+participant "Mobile/Web\nClient" as Client
+participant "API Gateway" as API
+participant "Auth Middleware" as Auth
+participant "Device Service" as DeviceService
+participant "Database" as DB
+participant "MQTT Broker" as MQTT
+participant "IoT Device" as Device
+
+User -> Client: Toggle device switch
+activate Client
+
+Client -> API: POST /api/v1/devices/{id}/control\n{action: "toggle"}
+activate API
+
+API -> Auth: validateToken(accessToken)
+activate Auth
+Auth -> Auth: verifyJWT()
+Auth --> API: {userId, role}
+deactivate Auth
+
+API -> DeviceService: controlDevice(deviceId, action, userId)
+activate DeviceService
+
+DeviceService -> DB: getDevice(deviceId)
+activate DB
+DB --> DeviceService: device
+deactivate DB
+
+alt Device not found
+  DeviceService --> API: {error: "NOT_FOUND"}
+  API --> Client: 404 Not Found
+  Client --> User: Show error
+else User has no access
+  DeviceService -> DB: checkHomeAccess(userId, homeId)
+  DeviceService --> API: {error: "FORBIDDEN"}
+  API --> Client: 403 Forbidden
+  Client --> User: Show error
+else Device offline
+  DeviceService --> API: {error: "DEVICE_OFFLINE"}
+  API --> Client: 400 Bad Request
+  Client --> User: Show device offline
+else Success
+  DeviceService -> DeviceService: generateCommandPayload()
+  
+  DeviceService -> DB: createCommand(deviceId, userId, payload)
+  activate DB
+  DB --> DeviceService: command
+  deactivate DB
+  
+  DeviceService -> MQTT: publish(\n  topic: "home/{homeId}/device/{deviceId}/command",\n  payload: {commandId, action, params}\n)
+  activate MQTT
+  
+  MQTT -> Device: Forward command
+  activate Device
+  
+  Device -> Device: Execute command\n(toggle switch)
+  
+  Device -> MQTT: publish(\n  topic: "home/{homeId}/device/{deviceId}/command/ack",\n  payload: {commandId, status: "ACK"}\n)
+  
+  MQTT --> DeviceService: Command acknowledged
+  deactivate MQTT
+  
+  DeviceService -> DB: updateCommand(commandId, status: "ACK")
+  
+  Device -> Device: Update state
+  
+  Device -> MQTT: publish(\n  topic: "home/{homeId}/device/{deviceId}/telemetry",\n  payload: {state: {on: true}}\n)
+  activate MQTT
+  
+  MQTT -> DeviceService: State update
+  deactivate Device
+  
+  DeviceService -> DB: updateDeviceState(deviceId, state)
+  activate DB
+  DB --> DeviceService: updated device
+  deactivate DB
+  deactivate MQTT
+  
+  DeviceService --> API: {data: device}
+  deactivate DeviceService
+  
+  API --> Client: 200 OK\n{data: device}
+  deactivate API
+  
+  Client -> Client: Update UI
+  Client --> User: Show success
+  deactivate Client
+end
+
+@enduml

@@ -1,0 +1,79 @@
+@startuml User Login Sequence
+
+actor User
+participant "Mobile/Web\nClient" as Client
+participant "API Gateway" as API
+participant "Auth Service" as Auth
+participant "Database" as DB
+participant "JWT Service" as JWT
+
+User -> Client: Enter credentials
+activate Client
+
+Client -> API: POST /api/v1/auth/login\n{username, password}
+activate API
+
+API -> Auth: loginUser(credentials)
+activate Auth
+
+Auth -> DB: findUser(username)
+activate DB
+DB --> Auth: user data
+deactivate DB
+
+alt User not found
+  Auth --> API: {error: "INVALID_CREDENTIALS"}
+  API --> Client: 401 Unauthorized
+  Client --> User: Show error message
+else User found but inactive/deleted
+  Auth -> DB: createLoginAttempt(userId, failed)
+  Auth --> API: {error: "INVALID_CREDENTIALS"}
+  API --> Client: 401 Unauthorized
+  Client --> User: Show error message
+else User is locked
+  Auth -> DB: createLoginAttempt(userId, locked)
+  Auth --> API: {error: "LOCKED", lockedUntil}
+  API --> Client: 401 Locked
+  Client --> User: Show locked message
+else Password incorrect
+  Auth -> DB: incrementFailedCount(userId)
+  Auth -> DB: createLoginAttempt(userId, failed)
+  
+  alt Failed count >= 5
+    Auth -> DB: lockUser(userId, 10 minutes)
+  end
+  
+  Auth --> API: {error: "INVALID_CREDENTIALS"}
+  API --> Client: 401 Unauthorized
+  Client --> User: Show error message
+else Login successful
+  Auth -> DB: resetFailedCount(userId)
+  Auth -> DB: createLoginAttempt(userId, success)
+  Auth -> DB: createLoginHistory(userId, ip)
+  
+  Auth -> JWT: signAccessToken(userId, role)
+  activate JWT
+  JWT --> Auth: accessToken
+  deactivate JWT
+  
+  Auth -> Auth: generateRefreshToken()
+  Auth -> Auth: hashRefreshToken()
+  
+  Auth -> DB: createSession(userId, tokenHash, expiresAt)
+  activate DB
+  DB --> Auth: session
+  deactivate DB
+  
+  Auth --> API: {accessToken, refreshToken, sessionId, user}
+  deactivate Auth
+  
+  API --> Client: 200 OK\n{data: {accessToken, refreshToken, user}}
+  deactivate API
+  
+  Client -> Client: Store tokens in storage
+  Client -> Client: Set auth state
+  Client --> User: Navigate to home screen
+  deactivate Client
+end
+
+@enduml

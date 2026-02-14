@@ -1,0 +1,85 @@
+@startuml Automation Trigger Sequence
+
+participant "IoT Device" as Device
+participant "MQTT Broker" as MQTT
+participant "Telemetry Handler" as Telemetry
+participant "Database" as DB
+participant "Automation Engine" as AutoEngine
+participant "Device Service" as DeviceService
+participant "Notification Service" as NotifService
+
+Device -> MQTT: publish(\n  topic: "home/{homeId}/device/{deviceId}/telemetry",\n  payload: {temperature: 30, humidity: 80}\n)
+activate MQTT
+
+MQTT -> Telemetry: Forward telemetry data
+activate Telemetry
+
+Telemetry -> DB: saveTelemetry(deviceId, data)
+activate DB
+DB --> Telemetry: telemetry record
+deactivate DB
+
+Telemetry -> DB: updateDeviceStatus(deviceId, lastSeenAt)
+
+Telemetry -> AutoEngine: checkAutomations(homeId, deviceId, data)
+activate AutoEngine
+
+AutoEngine -> DB: getActiveAutomations(homeId)
+activate DB
+DB --> AutoEngine: automations[]
+deactivate DB
+
+loop For each automation
+  AutoEngine -> AutoEngine: evaluateTriggerConditions(\n  triggerType: "SENSOR_THRESHOLD",\n  conditions: {temperature > 28}\n)
+  
+  alt Conditions met
+    AutoEngine -> AutoEngine: parseActions(automation.actions)
+    
+    loop For each action
+      alt Action: Control Device
+        AutoEngine -> DeviceService: controlDevice(targetDeviceId, action)
+        activate DeviceService
+        
+        DeviceService -> DB: createCommand(deviceId, action)
+        DeviceService -> MQTT: publish(\n  topic: "home/{homeId}/device/{targetId}/command",\n  payload: {action: "turn_on"}\n)
+        
+        MQTT -> Device: Forward command
+        activate Device
+        Device -> Device: Execute action\n(turn on AC)
+        Device --> MQTT: ACK
+        deactivate Device
+        
+        DeviceService --> AutoEngine: success
+        deactivate DeviceService
+        
+      else Action: Send Notification
+        AutoEngine -> NotifService: sendNotification(\n  userId, homeId,\n  "Temperature Alert",\n  "Temperature exceeded 28°C"\n)
+        activate NotifService
+        
+        NotifService -> DB: createNotification(userId, message)
+        NotifService -> NotifService: sendPushNotification()
+        NotifService --> AutoEngine: success
+        deactivate NotifService
+        
+      else Action: Execute Scene
+        AutoEngine -> DeviceService: executeScene(sceneId)
+        DeviceService -> DeviceService: Execute scene actions
+        DeviceService --> AutoEngine: success
+      end
+    end
+    
+    AutoEngine -> DB: updateAutomation(\n  lastTriggeredAt: now()\n)
+    activate DB
+    DB --> AutoEngine: updated
+    deactivate DB
+  end
+end
+
+AutoEngine --> Telemetry: automation check complete
+deactivate AutoEngine
+
+Telemetry --> MQTT: processing complete
+deactivate Telemetry
+deactivate MQTT
+
+@enduml
