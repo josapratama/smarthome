@@ -55,21 +55,19 @@ partition "Device Side" {
   
   :Device connects to WiFi;
   
-  if (WiFi connected?) then (no)
+  while (WiFi connected?) is (no)
     :Show WiFi error LED;
-    :Retry connection;
-    backward :Wait 5 seconds;
-  else (yes)
-  endif
+    :Wait 5 seconds;
+    :Retry WiFi connection;
+  endwhile (yes)
   
   :Device connects to MQTT broker\nusing credentials;
   
-  if (MQTT connected?) then (no)
+  while (MQTT connected?) is (no)
     :Show MQTT error LED;
-    :Retry connection;
-    backward :Wait 5 seconds;
-  else (yes)
-  endif
+    :Wait 5 seconds;
+    :Retry MQTT connection;
+  endwhile (yes)
   
   :Subscribe to command topic\nhome/{homeId}/device/{deviceId}/command;
   
@@ -99,15 +97,33 @@ partition "Backend Verification" {
 
 :App polls device status;
 
-if (Device online?) then (yes)
-  :Show success message\n"Device paired successfully";
-  
-  :Navigate to device detail screen;
-  
-  :User can now control device;
-  
-  stop
-else (no after timeout)
+while (Device online?) is (no)
+  :Wait and retry;
+endwhile (yes)
+
+:Show success message\n"Device paired successfully";
+
+:Navigate to device detail screen;
+
+:User can now control device;
+
+stop
+
+@enduml
   :Show error message\n"Device pairing failed";
   
-  if (User wants to retry?) then (yes
+if (User wants to retry?) then (yes)
+  backward :Retry pairing;
+else (no)
+  :Delete device record;
+  stop
+endif
+
+@enduml
+  backward :Retry pairing;
+else (no)
+  :Delete device record;
+  stop
+endif
+
+@enduml

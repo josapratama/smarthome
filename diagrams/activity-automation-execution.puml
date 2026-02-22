@@ -66,8 +66,9 @@ partition "Action Execution" {
   fork
     partition "Device Control Actions" {
       :Get target device(s);
+      :Process first device;
       
-      repeat
+      while (More devices?) is (yes)
         :Create device command;
         
         :Publish MQTT command;
@@ -81,8 +82,8 @@ partition "Action Execution" {
           :Log error;
         endif
         
-      repeat while (More devices?) is (yes)
-      ->no;
+        :Move to next device;
+      endwhile (no)
     }
   fork again
     partition "Scene Execution" {
@@ -99,16 +100,17 @@ partition "Action Execution" {
       :Create notification record;
       
       :Get target user(s);
+      :Process first user;
       
-      repeat
+      while (More users?) is (yes)
         :Send push notification;
         
         :Send email (if configured);
         
         :Send SMS (if configured);
         
-      repeat while (More users?) is (yes)
-      ->no;
+        :Move to next user;
+      endwhile (no)
     }
   fork again
     partition "Webhook Actions" {
@@ -147,7 +149,8 @@ else (partial or failed)
   
   if (Retry enabled?) then (yes)
     :Schedule retry;
-    backward :Wait retry delay;
+    :Wait retry delay;
+    detach
   else (no)
   endif
 endif
