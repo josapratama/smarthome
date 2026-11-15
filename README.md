@@ -41,9 +41,19 @@ graph TB
     CUSTOM --> MQTT
 ```
 
-## 📦 Project Components
+## 📦 Project Components & Repositories
 
-### 🔧 [Smart Home Backend](../smarthome-backend/)
+| Component | Repository | Stack | Description |
+|-----------|------------|-------|-------------|
+| 🔧 **Backend API** | [smarthome-backend](https://github.com/josapratama/smarthome-backend) | Bun + Hono + Prisma + PostgreSQL + Mosquitto | Core IoT gateway, rule execution engine, and RESTful API |
+| 🖥️ **Admin & Web Dashboard** | [smarthome-frontend](https://github.com/josapratama/smarthome-frontend) | Next.js 14 + React + TypeScript + Tailwind | Real-time monitoring, multi-home management, and device control |
+| 📱 **Mobile App** | [smarthome-mobile](https://github.com/josapratama/smarthome-mobile) | React Native + TypeScript + NativeWind + FCM | Android & iOS mobile app with push notifications and remote control |
+| 🔌 **IoT Firmware** | [smarthome-iot](https://github.com/josapratama/smarthome-iot) | ESP32 / Arduino / PlatformIO | Hardware nodes with sensors, relay channels, and MQTT client |
+| 🤖 **AI / ML Service** | [smarthome-ml-service](https://github.com/josapratama/smarthome-ml-service) | Python + FastAPI + Scikit-Learn | Energy consumption prediction and telemetry anomaly detection |
+
+---
+
+### 🔧 [Smart Home Backend](https://github.com/josapratama/smarthome-backend)
 
 **Production-ready IoT backend with AI-powered analytics**
 
@@ -81,7 +91,7 @@ bun run dev
 
 ---
 
-### 🖥️ Smart Home Admin Dashboard
+### 🖥️ [Smart Home Admin Dashboard](https://github.com/josapratama/smarthome-frontend)
 
 **Web-based administration interface for smart home management**
 
@@ -125,7 +135,7 @@ bun run dev
 
 ---
 
-### 🔌 Smart Home IoT Devices
+### 🔌 [Smart Home IoT Devices](https://github.com/josapratama/smarthome-iot)
 
 **Firmware and hardware integration for IoT devices**
 
@@ -178,7 +188,7 @@ smarthome/{homeId}/{deviceId}/config       // Configuration updates
 
 ---
 
-### 📱 Smart Home Mobile App
+### 📱 [Smart Home Mobile App](https://github.com/josapratama/smarthome-mobile)
 
 **Cross-platform mobile application for smart home control**
 
